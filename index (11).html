@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'">
+<meta name="description" content="Portfolio X-Ray by Dylan Quick. Drop in a holdings CSV and see allocation, concentration risk, sector exposure, expense ratio drag, and rebalancing trades. Everything runs in your browser.">
+<meta property="og:title" content="Portfolio X-Ray">
+<meta property="og:description" content="Allocation, concentration, fees, and rebalancing from a holdings CSV. Parsed locally in your browser, nothing is uploaded.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:,">
+<title>Portfolio X-Ray - Allocation, Fees, Concentration and Rebalancing</title>
+<style>
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:36px}
+body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+*{box-sizing:border-box}
+:root{--bg:#070d18;--panel:#0f1a2e;--panel2:#132238;--line:#1e344f;--text:#e6eef8;--muted:#9db0c6;--green:#22c55e;--green2:#4ade80;--amber:#f59e0b;--red:#f87171;--blue:#38bdf8;--radius:14px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.55}
+a{color:var(--green2)}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--green2);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+.hero{padding:22px 0 8px}.hero h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 10px;letter-spacing:-.02em}.hero h1 span{color:var(--green2)}
+.lede{color:var(--muted);max-width:760px;font-size:17px;margin:0}
+.privacy{margin-top:14px;background:#0a2317;border:1px solid #14532d;color:#bbf7d0;padding:12px 14px;border-radius:10px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-top:16px}
+.card h2{margin:0 0 6px;font-size:20px}.card h3{margin:18px 0 8px;font-size:16px}.sub{color:var(--muted);font-size:14px;margin:0 0 12px}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px;font-weight:600}
+input,select{background:#0a1526;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;font-size:15px}
+button{background:var(--green);color:#04150a;border:0;border-radius:9px;padding:9px 16px;font-weight:800;cursor:pointer;font-size:15px}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}button.ghost{background:transparent;color:var(--green2);border:1px solid #14532d}
+button:hover{filter:brightness(1.07)}
+.drop{border:2px dashed #2a4a6b;border-radius:12px;padding:22px;text-align:center;background:#0a1526}.drop.drag{border-color:var(--green)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}.kpi b{font-size:24px;display:block;line-height:1.1}.kpi span{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}th:first-child,td:first-child{text-align:left}th button{background:none;color:var(--text);padding:4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.tablewrap{overflow-x:auto}
+.bar-row{display:grid;grid-template-columns:130px 1fr 86px;gap:10px;align-items:center;margin:7px 0;font-size:14px}.bar{height:10px;background:#0a1526;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green)}
+.finding{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:12px 14px;margin:8px 0}.finding strong{color:#fff}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700}.pill.red{background:#450a0a;color:#fecaca}.pill.amber{background:#451a03;color:#fde68a}.pill.green{background:#052e16;color:#bbf7d0}.pill.blue{background:#082f49;color:#bae6fd}
+.flex{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.flex>*{flex:1;min-width:130px}.flex .auto{flex:0 0 auto;min-width:auto}
+.note{font-size:13px;color:var(--muted)} .error{background:#450a0a;border:1px solid #7f1d1d;color:#fecaca;padding:12px;border-radius:10px;margin-top:10px}.success{background:#052e16;border:1px solid #14532d;color:#bbf7d0;padding:12px;border-radius:10px;margin-top:10px}
+footer{margin-top:28px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:18px}
+.donutwrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+input.small{padding:6px 8px;font-size:14px}
+.remove{padding:6px 10px;font-size:13px}
+@media(max-width:900px){.kpis{grid-template-columns:1fr 1fr !important}}
+@media(max-width:640px){.bar-row{grid-template-columns:96px 1fr 70px}.kpis{grid-template-columns:1fr 1fr !important}.kpi b{font-size:19px;overflow-wrap:anywhere}}
+.kpi{min-width:0}.kpi b{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+<h1>Portfolio <span>X-Ray</span></h1>
+<p class="lede">Drop in a holdings file from any broker and see what you actually own: allocation, concentration risk, sector exposure, fee drag in dollars, and the exact trades to rebalance. Built for learning, not financial advice.</p>
+<div class="privacy"><strong>Private by design:</strong> your file never leaves this browser. This page has a content security policy that blocks network requests, so there is nowhere for holdings data to go. Prices come from your file or what you type, there are no live quotes.</div>
+</header>
+
+<section class="card" aria-labelledby="get-holdings">
+<h2 id="get-holdings">1. Get your holdings in</h2>
+<p class="sub">Three ways in. CSV upload, manual entry, or load the sample to see every finding the tool can produce.</p>
+<div class="grid">
+<div>
+<h3 style="margin-top:0">Upload a CSV</h3>
+<div class="drop" id="dropZone">
+<p style="margin:0 0 10px"><strong>Drag a holdings CSV here</strong><br><span class="note">Fidelity, Schwab, Vanguard, Robinhood and generic exports work. Columns are detected from the header row.</span></p>
+<label for="csvFile">Choose CSV file</label>
+<input id="csvFile" type="file" accept=".csv,text/csv,text/plain">
+</div>
+<div id="csvReport" aria-live="polite"></div>
+<p class="note">Expected columns, any naming: symbol or ticker, shares or quantity, current price, current value or market value, cost basis, average cost. Dollar signs, commas, percent signs and parentheses for negatives are handled. If current value is present it is used, otherwise shares times price.</p>
+</div>
+<div>
+<h3 style="margin-top:0">Try it or add by hand</h3>
+<p class="sub">The sample is a realistic mixed portfolio: broad index ETF, dividend ETF, bond ETF, a few individual stocks including one oversized position, and a high fee mutual fund.</p>
+<div class="flex">
+<button type="button" id="loadSample">Load sample portfolio</button>
+<button type="button" class="secondary" id="clearAll">Clear all</button>
+</div>
+<form id="manualForm" style="margin-top:16px">
+<div class="grid" style="gap:10px">
+<div><label for="mTicker">Ticker</label><input id="mTicker" placeholder="VTI" autocomplete="off"></div>
+<div><label for="mShares">Shares</label><input id="mShares" type="number" step="any" min="0" placeholder="25"></div>
+<div><label for="mPrice">Price ($)</label><input id="mPrice" type="number" step="any" min="0" placeholder="290"></div>
+<div><label for="mCost">Total cost basis ($) optional</label><input id="mCost" type="number" step="any" min="0" placeholder="6000"></div>
+<div><label for="mER">Expense ratio (%) optional</label><input id="mER" type="number" step="any" min="0" placeholder="0.03"></div>
+</div>
+<div style="margin-top:10px"><button type="submit">Add holding</button></div>
+</form>
+<p class="note" id="manualMsg" aria-live="polite"></p>
+</div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="headline">
+<h2 id="headline">2. The headline</h2>
+<div class="kpis">
+<div class="kpi"><b id="kTotal">$0</b><span>Total value</span></div>
+<div class="kpi"><b id="kCount">0</b><span>Holdings</span></div>
+<div class="kpi"><b id="kER">0.00%</b><span>Weighted expense ratio</span></div>
+<div class="kpi"><b id="kFee">$0 / yr</b><span>Estimated annual fees</span></div>
+<div class="kpi"><b id="kScore">-</b><span>Diversification score / 100</span></div>
+</div>
+<p id="scoreExplain" class="sub" style="margin-top:12px">Add holdings to see a score. The score blends number of holdings, the largest position weight, asset class spread, and the Herfindahl index. It is a concentration gauge, not a quality grade.</p>
+<div id="findings"></div>
+</section>
+
+<div class="grid">
+<section class="card" aria-labelledby="allocH">
+<h2 id="allocH">Allocation</h2>
+<p class="sub">Where the money sits, three ways.</p>
+<div class="donutwrap"><div id="donut"></div><div id="assetLegend" style="flex:1;min-width:200px"></div></div>
+<h3>By asset class</h3><div id="byAsset"></div>
+<h3>By sector</h3><div id="bySector"></div>
+<h3>By holding</h3><div id="byHolding"></div>
+</section>
+
+<section class="card" aria-labelledby="concH">
+<h2 id="concH">Concentration risk</h2>
+<p class="sub">How much rides on a few names.</p>
+<div id="concStats"></div>
+<h3>Fee drag</h3>
+<p class="sub">What expenses cost you over time, compared with a 0.03 percent low cost baseline.</p>
+<div class="flex">
+<div><label for="assumedReturn">Assumed annual return (%)</label><input id="assumedReturn" type="number" step="0.1" value="7"></div>
+</div>
+<div id="feeDrag" style="margin-top:12px"></div>
+</section>
+</div>
+
+<section class="card" aria-labelledby="rebalH">
+<h2 id="rebalH">3. Rebalancing</h2>
+<p class="sub">Set a target mix by asset class. The tool shows drift and the dollar trades to get back on target. With new cash mode, it only buys, never sells.</p>
+<div class="flex" role="group" aria-label="Target presets">
+<button type="button" class="secondary preset" data-preset="6040">60/40</button>
+<button type="button" class="secondary preset" data-preset="three">Three-fund</button>
+<button type="button" class="secondary preset" data-preset="agg">Aggressive 90/10</button>
+<button type="button" class="secondary preset" data-preset="custom">Custom</button>
+</div>
+<div class="grid" id="targetInputs" style="margin-top:14px"></div>
+<p class="note" id="targetSum"></p>
+<div class="flex" style="margin-top:10px">
+<div><label for="newCash">New cash to invest ($) optional, buys only</label><input id="newCash" type="number" step="any" min="0" value="0"></div>
+<div class="auto"><button type="button" id="calcRebal">Calculate trades</button></div>
+</div>
+<div id="rebalOut" style="margin-top:12px"></div>
+</section>
+
+<section class="card" aria-labelledby="tableH">
+<h2 id="tableH">Holdings</h2>
+<p class="sub">Sort with the column buttons. Unknown tickers are labeled Unclassified, edit their sector, asset class and expense ratio inline and the analysis updates. Reference data is a December 2026 snapshot, verify expense ratios with the fund provider.</p>
+<div class="tablewrap"><table aria-describedby="tableH">
+<thead><tr>
+<th><button type="button" data-sort="ticker">Ticker</button></th>
+<th><button type="button" data-sort="name">Name</button></th>
+<th><button type="button" data-sort="shares">Shares</button></th>
+<th><button type="button" data-sort="price">Price</button></th>
+<th><button type="button" data-sort="value">Value</button></th>
+<th><button type="button" data-sort="weight">Weight</button></th>
+<th>Asset class</th><th>Sector</th><th>Exp. ratio %</th>
+<th><button type="button" data-sort="gain">Gain / loss</button></th><th><span class="note">Remove</span></th>
+</tr></thead>
+<tbody id="holdBody"></tbody>
+</table></div>
+<p class="note" id="gainNote"></p>
+</section>
+
+<section class="card" aria-labelledby="howH">
+<h2 id="howH">How it works and limitations</h2>
+<ul>
+<li><strong>Herfindahl index:</strong> sum of squared weights. Below 0.05 is broadly diversified, 0.05 to 0.15 is moderate, 0.15 to 0.25 is concentrated, above 0.25 is highly concentrated. A single fund can score as concentrated here even when the fund itself holds hundreds of stocks, so read it alongside the holding count.</li>
+<li><strong>Fee projection:</strong> compounds the portfolio at your assumed return minus its weighted expense ratio, versus the same return minus 0.03 percent. It is arithmetic, not a forecast.</li>
+<li><strong>Overlap check:</strong> uses a small December 2026 snapshot of top holdings for SPY, VOO and QQQ. If you hold one of those funds and also a large direct position in one of its top names, your true weight in that name is higher than the holdings table shows.</li>
+<li><strong>Correlation is not computed.</strong> A holdings file has no price history, so there is nothing honest to correlate. Any tool that claims correlation from a holdings snapshot alone is making it up.</li>
+<li><strong>Not modeled:</strong> taxes, dividends, trading costs, and intraday prices. Gain and loss is shown only where cost basis exists in your file or entry. Reference sectors and expense ratios are a December 2026 snapshot and can change, verify before acting.</li>
+<li><strong>Educational only.</strong> Findings are observations about math and concentration, not recommendations to buy or sell anything.</li>
+</ul>
+</section>
+
+<footer>
+<p>Built by Dylan Quick. More tools: <a href="https://dylanquick.github.io/credit-health-analyzer/">Credit Health Analyzer</a> - <a href="https://dylanquick.github.io/monte-carlo-dcf/">Monte Carlo DCF</a> - <a href="https://dylanquick.github.io/trade-journal-analyzer/">Trade Journal Analyzer</a> - <a href="https://dylanquick.github.io/">Portfolio home</a></p>
+<p>Portfolio X-Ray runs entirely in your browser. No account, no upload, no tracking.</p>
+</footer>
+</div>
+
+<script>
+"use strict";
+// Reference snapshot, December 2026. Format: ticker: [name, asset class, sector, expense ratio %]
+var REF={
+VOO:["Vanguard S&P 500 ETF","US Stocks","Broad Market",0.03],SPY:["SPDR S&P 500 ETF Trust","US Stocks","Broad Market",0.09],IVV:["iShares Core S&P 500 ETF","US Stocks","Broad Market",0.03],VTI:["Vanguard Total Stock Market ETF","US Stocks","Broad Market",0.03],SCHX:["Schwab U.S. Large-Cap ETF","US Stocks","Broad Market",0.03],QQQ:["Invesco QQQ Trust","US Stocks","Technology",0.20],DIA:["SPDR Dow Jones Industrial Average ETF","US Stocks","Broad Market",0.16],IWM:["iShares Russell 2000 ETF","US Stocks","Small Cap",0.19],VO:["Vanguard Mid-Cap ETF","US Stocks","Mid Cap",0.04],VB:["Vanguard Small-Cap ETF","US Stocks","Small Cap",0.05],SCHD:["Schwab U.S. Dividend Equity ETF","US Stocks","Dividend",0.06],VYM:["Vanguard High Dividend Yield ETF","US Stocks","Dividend",0.06],DGRO:["iShares Core Dividend Growth ETF","US Stocks","Dividend",0.08],VIG:["Vanguard Dividend Appreciation ETF","US Stocks","Dividend",0.06],JEPI:["JPMorgan Equity Premium Income ETF","US Stocks","Dividend",0.35],
+XLK:["Technology Select Sector SPDR","US Stocks","Technology",0.09],XLF:["Financial Select Sector SPDR","US Stocks","Financials",0.09],XLV:["Health Care Select Sector SPDR","US Stocks","Healthcare",0.09],XLE:["Energy Select Sector SPDR","US Stocks","Energy",0.09],XLY:["Consumer Discretionary Select Sector SPDR","US Stocks","Consumer Discretionary",0.09],XLP:["Consumer Staples Select Sector SPDR","US Stocks","Consumer Staples",0.09],XLI:["Industrial Select Sector SPDR","US Stocks","Industrials",0.09],XLB:["Materials Select Sector SPDR","US Stocks","Materials",0.09],XLU:["Utilities Select Sector SPDR","US Stocks","Utilities",0.09],XLRE:["Real Estate Select Sector SPDR","US Stocks","Real Estate",0.09],VNQ:["Vanguard Real Estate ETF","US Stocks","Real Estate",0.12],
+VXUS:["Vanguard Total International Stock ETF","International","International",0.07],VEA:["Vanguard FTSE Developed Markets ETF","International","International",0.03],VWO:["Vanguard FTSE Emerging Markets ETF","International","International",0.07],EFA:["iShares MSCI EAFE ETF","International","International",0.32],IEMG:["iShares Core MSCI Emerging Markets ETF","International","International",0.09],SCHF:["Schwab International Equity ETF","International","International",0.06],
+BND:["Vanguard Total Bond Market ETF","Bonds","Bonds",0.03],AGG:["iShares Core U.S. Aggregate Bond ETF","Bonds","Bonds",0.03],BSV:["Vanguard Short-Term Bond ETF","Bonds","Bonds",0.03],BIV:["Vanguard Intermediate-Term Bond ETF","Bonds","Bonds",0.03],TLT:["iShares 20+ Year Treasury Bond ETF","Bonds","Bonds",0.15],IEF:["iShares 7-10 Year Treasury Bond ETF","Bonds","Bonds",0.15],SHY:["iShares 1-3 Year Treasury Bond ETF","Bonds","Bonds",0.15],LQD:["iShares iBoxx Investment Grade Corporate Bond ETF","Bonds","Bonds",0.14],HYG:["iShares iBoxx High Yield Bond ETF","Bonds","Bonds",0.49],MUB:["iShares National Muni Bond ETF","Bonds","Bonds",0.25],VGSH:["Vanguard Short-Term Treasury ETF","Bonds","Bonds",0.03],SGOV:["iShares 0-3 Month Treasury Bill ETF","Cash","Cash",0.09],
+FXAIX:["Fidelity 500 Index Fund","US Stocks","Broad Market",0.015],VFIAX:["Vanguard 500 Index Fund Admiral","US Stocks","Broad Market",0.04],VTSAX:["Vanguard Total Stock Market Index Admiral","US Stocks","Broad Market",0.04],VTIAX:["Vanguard Total International Stock Index Admiral","International","International",0.11],VBTLX:["Vanguard Total Bond Market Index Admiral","Bonds","Bonds",0.05],AGTHX:["American Funds Growth Fund of America","US Stocks","Large Growth",0.61],CWGIX:["American Funds Capital World Growth and Income","International","International",0.72],ABALX:["American Funds American Balanced","US Stocks","Balanced",0.56],
+AAPL:["Apple Inc.","US Stocks","Technology",0],MSFT:["Microsoft Corp.","US Stocks","Technology",0],NVDA:["NVIDIA Corp.","US Stocks","Technology",0],AMZN:["Amazon.com Inc.","US Stocks","Consumer Discretionary",0],GOOGL:["Alphabet Inc. Class A","US Stocks","Communication",0],GOOG:["Alphabet Inc. Class C","US Stocks","Communication",0],META:["Meta Platforms Inc.","US Stocks","Communication",0],AVGO:["Broadcom Inc.","US Stocks","Technology",0],TSLA:["Tesla Inc.","US Stocks","Consumer Discretionary",0],"BRK.B":["Berkshire Hathaway Class B","US Stocks","Financials",0],JPM:["JPMorgan Chase and Co.","US Stocks","Financials",0],LLY:["Eli Lilly and Co.","US Stocks","Healthcare",0],V:["Visa Inc.","US Stocks","Financials",0],MA:["Mastercard Inc.","US Stocks","Financials",0],UNH:["UnitedHealth Group","US Stocks","Healthcare",0],XOM:["Exxon Mobil Corp.","US Stocks","Energy",0],HD:["Home Depot Inc.","US Stocks","Consumer Discretionary",0],PG:["Procter and Gamble Co.","US Stocks","Consumer Staples",0],COST:["Costco Wholesale Corp.","US Stocks","Consumer Staples",0],JNJ:["Johnson and Johnson","US Stocks","Healthcare",0],WMT:["Walmart Inc.","US Stocks","Consumer Staples",0],NFLX:["Netflix Inc.","US Stocks","Communication",0],CRM:["Salesforce Inc.","US Stocks","Technology",0],BAC:["Bank of America Corp.","US Stocks","Financials",0],CVX:["Chevron Corp.","US Stocks","Energy",0],ABBV:["AbbVie Inc.","US Stocks","Healthcare",0],KO:["Coca-Cola Co.","US Stocks","Consumer Staples",0],PEP:["PepsiCo Inc.","US Stocks","Consumer Staples",0],TMO:["Thermo Fisher Scientific","US Stocks","Healthcare",0],MRK:["Merck and Co.","US Stocks","Healthcare",0],ACN:["Accenture plc","US Stocks","Technology",0],MCD:["McDonald's Corp.","US Stocks","Consumer Discretionary",0],CSCO:["Cisco Systems Inc.","US Stocks","Technology",0],ABT:["Abbott Laboratories","US Stocks","Healthcare",0],DHR:["Danaher Corp.","US Stocks","Healthcare",0],TXN:["Texas Instruments Inc.","US Stocks","Technology",0],QCOM:["Qualcomm Inc.","US Stocks","Technology",0],AMGN:["Amgen Inc.","US Stocks","Healthcare",0],PM:["Philip Morris International","US Stocks","Consumer Staples",0],HON:["Honeywell International","US Stocks","Industrials",0],UNP:["Union Pacific Corp.","US Stocks","Industrials",0],NEE:["NextEra Energy Inc.","US Stocks","Utilities",0],LOW:["Lowe's Companies Inc.","US Stocks","Consumer Discretionary",0],SPG:["Simon Property Group","US Stocks","Real Estate",0],CAT:["Caterpillar Inc.","US Stocks","Industrials",0],GS:["Goldman Sachs Group","US Stocks","Financials",0],MS:["Morgan Stanley","US Stocks","Financials",0],AXP:["American Express Co.","US Stocks","Financials",0],BLK:["BlackRock Inc.","US Stocks","Financials",0],SCHW:["Charles Schwab Corp.","US Stocks","Financials",0],DE:["Deere and Co.","US Stocks","Industrials",0],ADBE:["Adobe Inc.","US Stocks","Technology",0],AMD:["Advanced Micro Devices","US Stocks","Technology",0],INTC:["Intel Corp.","US Stocks","Technology",0],INTU:["Intuit Inc.","US Stocks","Technology",0],ISRG:["Intuitive Surgical Inc.","US Stocks","Healthcare",0],AMAT:["Applied Materials Inc.","US Stocks","Technology",0],LRCX:["Lam Research Corp.","US Stocks","Technology",0],MU:["Micron Technology Inc.","US Stocks","Technology",0],ADI:["Analog Devices Inc.","US Stocks","Technology",0],KLAC:["KLA Corp.","US Stocks","Technology",0],REGN:["Regeneron Pharmaceuticals","US Stocks","Healthcare",0],VRTX:["Vertex Pharmaceuticals","US Stocks","Healthcare",0],GILD:["Gilead Sciences Inc.","US Stocks","Healthcare",0],ADP:["Automatic Data Processing","US Stocks","Industrials",0],MDLZ:["Mondelez International","US Stocks","Consumer Staples",0],CHTR:["Charter Communications","US Stocks","Communication",0],CSX:["CSX Corp.","US Stocks","Industrials",0],MAR:["Marriott International","US Stocks","Consumer Discretionary",0],ORLY:["O'Reilly Automotive","US Stocks","Consumer Discretionary",0],ROST:["Ross Stores Inc.","US Stocks","Consumer Discretionary",0],PAYX:["Paychex Inc.","US Stocks","Industrials",0],AEP:["American Electric Power","US Stocks","Utilities",0],EXC:["Exelon Corp.","US Stocks","Utilities",0],KDP:["Keurig Dr Pepper Inc.","US Stocks","Consumer Staples",0],CTAS:["Cintas Corp.","US Stocks","Industrials",0],BIIB:["Biogen Inc.","US Stocks","Healthcare",0],IDXX:["IDEXX Laboratories","US Stocks","Healthcare",0],EA:["Electronic Arts Inc.","US Stocks","Communication",0],WBA:["Walgreens Boots Alliance","US Stocks","Healthcare",0],SBUX:["Starbucks Corp.","US Stocks","Consumer Discretionary",0],NKE:["Nike Inc.","US Stocks","Consumer Discretionary",0],DIS:["Walt Disney Co.","US Stocks","Communication",0],PFE:["Pfizer Inc.","US Stocks","Healthcare",0],VZ:["Verizon Communications","US Stocks","Communication",0],T:["AT&T Inc.","US Stocks","Communication",0],CMCSA:["Comcast Corp.","US Stocks","Communication",0],COP:["ConocoPhillips","US Stocks","Energy",0],SLB:["Schlumberger Ltd.","US Stocks","Energy",0],EOG:["EOG Resources Inc.","US Stocks","Energy",0],MPC:["Marathon Petroleum Corp.","US Stocks","Energy",0],PSX:["Phillips 66","US Stocks","Energy",0],F:["Ford Motor Co.","US Stocks","Consumer Discretionary",0],GM:["General Motors Co.","US Stocks","Consumer Discretionary",0],BA:["Boeing Co.","US Stocks","Industrials",0],GE:["GE Aerospace","US Stocks","Industrials",0],MMM:["3M Co.","US Stocks","Industrials",0],IBM:["International Business Machines","US Stocks","Technology",0],ORCL:["Oracle Corp.","US Stocks","Technology",0],PLTR:["Palantir Technologies","US Stocks","Technology",0],COIN:["Coinbase Global Inc.","US Stocks","Financials",0],HOOD:["Robinhood Markets Inc.","US Stocks","Financials",0],SOFI:["SoFi Technologies Inc.","US Stocks","Financials",0],UBER:["Uber Technologies Inc.","US Stocks","Industrials",0],ABNB:["Airbnb Inc.","US Stocks","Consumer Discretionary",0],SHOP:["Shopify Inc.","International","Technology",0],SPOT:["Spotify Technology SA","International","Communication",0],BABA:["Alibaba Group Holding","International","Consumer Discretionary",0],TSM:["Taiwan Semiconductor Manufacturing","International","Technology",0],ASML:["ASML Holding NV","International","Technology",0],NVO:["Novo Nordisk A/S","International","Healthcare",0],GLD:["SPDR Gold Shares","Other","Commodities",0.40],SLV:["iShares Silver Trust","Other","Commodities",0.50],IBIT:["iShares Bitcoin Trust ETF","Other","Crypto",0.25],ARKK:["ARK Innovation ETF","US Stocks","Technology",0.75],XOM2:["","US Stocks","Energy",0]
+};
+delete REF.XOM2;
+var TOPHOLD={SPY:["AAPL","MSFT","NVDA","AMZN","GOOGL","META","AVGO","TSLA","BRK.B","LLY"],VOO:["AAPL","MSFT","NVDA","AMZN","GOOGL","META","AVGO","TSLA","BRK.B","LLY"],QQQ:["AAPL","MSFT","NVDA","AMZN","META","GOOGL","AVGO","TSLA","COST","NFLX"]};
+var ASSETS=["US Stocks","International","Bonds","Cash","Other"];
+var SECTORS=["Broad Market","Technology","Financials","Healthcare","Consumer Discretionary","Consumer Staples","Energy","Industrials","Communication","Utilities","Real Estate","Materials","Dividend","International","Bonds","Cash","Commodities","Crypto","Small Cap","Mid Cap","Large Growth","Balanced","Unclassified"];
+var holdings=[]; var sortKey="value"; var sortDir=-1;
+var targets={"US Stocks":54,"International":36,"Bonds":10,"Cash":0,"Other":0};
+function fmt(n){return "$"+Math.round(n).toLocaleString("en-US")}
+function pct(n){return (n*100).toFixed(1)+"%"}
+function cleanNum(s){if(s==null)return NaN;var t=String(s).trim().replace(/[$,%\s]/g,"");var neg=false;if(/^\(.*\)$/.test(t)){neg=true;t=t.slice(1,-1)}if(t===""||t==="--"||t==="-")return NaN;var v=parseFloat(t.replace(/,/g,""));return isNaN(v)?NaN:(neg?-v:v)}
+function makeHolding(ticker,shares,price,value,cost){
+ ticker=String(ticker||"").toUpperCase().trim();var r=REF[ticker];
+ var val=(value!=null&&!isNaN(value))?value:(shares*price);
+ if((isNaN(price)||price===0)&&shares&&val)price=val/shares;
+ return {ticker:ticker,name:r?r[0]:"",shares:shares||0,price:price||0,value:val||0,cost:(cost==null||isNaN(cost)?null:cost),asset:r?r[1]:"Unclassified",sector:r?r[2]:"Unclassified",er:r?r[3]:0,known:!!r};
+}
+function total(){return holdings.reduce(function(a,h){return a+h.value},0)}
+function renderTargets(){
+ var el=document.getElementById("targetInputs");el.innerHTML="";
+ ASSETS.forEach(function(a){var d=document.createElement("div");d.innerHTML='<label for="t_'+a+'">Target '+a+' (%)</label><input id="t_'+a+'" type="number" step="1" min="0" max="100" value="'+targets[a]+'" data-asset="'+a+'">';el.appendChild(d);var inp=d.querySelector("input");inp.addEventListener("input",function(){targets[a]=parseFloat(inp.value)||0;updateTargetSum()})});
+ updateTargetSum();
+}
+function updateTargetSum(){var s=ASSETS.reduce(function(a,k){return a+(targets[k]||0)},0);document.getElementById("targetSum").textContent="Targets total "+s+"%. Rebalancing math scales to 100% if they do not add up."}
+function bars(container,map,tot){
+ var c=document.getElementById(container);c.innerHTML="";
+ var entries=Object.keys(map).map(function(k){return [k,map[k]]}).sort(function(a,b){return b[1]-a[1]});
+ if(!entries.length){c.innerHTML='<p class="note">No holdings yet.</p>';return}
+ entries.forEach(function(e){var row=document.createElement("div");row.className="bar-row";row.innerHTML="<span></span><div class='bar'><i></i></div><span></span>";row.children[0].textContent=e[0];row.querySelector("i").style.width=Math.max(1,tot?e[1]/tot*100:0)+"%";row.children[2].textContent=pct(tot?e[1]/tot:0)+" "+fmt(e[1]);c.appendChild(row)});
+}
+function render(){
+ var tot=total();var n=holdings.length;
+ var wER=tot?holdings.reduce(function(a,h){return a+h.value*(h.er/100)},0)/tot:0;
+ var annual=tot*wER;
+ document.getElementById("kTotal").textContent=fmt(tot);
+ document.getElementById("kCount").textContent=n;
+ document.getElementById("kER").textContent=(wER*100).toFixed(2)+"%";
+ document.getElementById("kFee").textContent=fmt(annual)+" / yr";
+ // HHI and concentration
+ var sorted=holdings.slice().sort(function(a,b){return b.value-a.value});
+ var weights=holdings.map(function(h){return tot?h.value/tot:0});
+ var hhi=weights.reduce(function(a,w){return a+w*w},0);
+ function top(k){return sorted.slice(0,k).reduce(function(a,h){return a+h.value},0)}
+ // Score
+ var score="-",explain="Add holdings to see a score.";
+ if(n&&tot){
+   var s=100; s-=Math.min(45,hhi*120); if(sorted[0])s-=Math.max(0,(sorted[0].value/tot-0.2))*80; s+=Math.min(10,n*1.2);
+   var assetCount=ASSETS.filter(function(a){return holdings.some(function(h){return h.asset===a&&h.value>0})}).length; s+=assetCount*2;
+   score=Math.max(0,Math.min(100,Math.round(s)));
+   explain="Score "+score+"/100. Herfindahl index "+hhi.toFixed(3)+" ("+(hhi<0.05?"broadly diversified":hhi<0.15?"moderate concentration":hhi<0.25?"concentrated":"highly concentrated")+"). Largest position is "+(sorted[0]?pct(sorted[0].value/tot):"0%")+" of the portfolio across "+n+" holdings and "+assetCount+" asset classes. A high score means spread out, not necessarily good.";
+ }
+ document.getElementById("kScore").textContent=score;
+ document.getElementById("scoreExplain").textContent=explain;
+ // Maps
+ var byA={},byS={},byH={};
+ holdings.forEach(function(h){byA[h.asset]=(byA[h.asset]||0)+h.value;byS[h.sector]=(byS[h.sector]||0)+h.value;byH[h.ticker]=(byH[h.ticker]||0)+h.value});
+ bars("byAsset",byA,tot);bars("bySector",byS,tot);bars("byHolding",byH,tot);
+ // Donut SVG for asset class
+ var donut=document.getElementById("donut");var legend=document.getElementById("assetLegend");
+ if(tot){
+   var colors={"US Stocks":"#22c55e","International":"#38bdf8","Bonds":"#f59e0b","Cash":"#a78bfa","Other":"#f87171","Unclassified":"#94a3b8"};
+   var offset=0;var parts="";
+   ASSETS.concat(["Unclassified"]).forEach(function(a){var v=byA[a]||0;if(!v)return;var frac=v/tot;var dash=frac*251.2;parts+='<circle cx="60" cy="60" r="40" fill="none" stroke="'+(colors[a]||"#94a3b8")+'" stroke-width="20" stroke-dasharray="'+dash+' 251.2" stroke-dashoffset="'+(-offset)+'" transform="rotate(-90 60 60)"/>';offset+=dash});
+   donut.innerHTML='<svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Asset allocation donut chart">'+parts+'<circle cx="60" cy="60" r="28" fill="#0f1a2e"/></svg>';
+   legend.innerHTML=ASSETS.concat(["Unclassified"]).filter(function(a){return byA[a]}).map(function(a){return "<div>"+a+": <strong>"+pct(byA[a]/tot)+"</strong></div>"}).join("");
+ } else {donut.innerHTML="";legend.innerHTML='<p class="note">No data yet.</p>'}
+ // Concentration stats
+ var cs=document.getElementById("concStats");
+ if(tot){cs.innerHTML="<p>Top 1: <strong>"+pct(top(1)/tot)+"</strong> &nbsp; Top 5: <strong>"+pct(top(5)/tot)+"</strong> &nbsp; Top 10: <strong>"+pct(top(10)/tot)+"</strong></p><p>Herfindahl index: <strong>"+hhi.toFixed(3)+"</strong>. "+(hhi<0.05?"Broadly diversified by weight.":hhi<0.15?"Moderate concentration. A few positions drive returns.":hhi<0.25?"Concentrated. One or two names dominate.":"Highly concentrated. Portfolio behavior will look like its largest holding.")+"</p>"}else cs.innerHTML='<p class="note">No holdings yet.</p>';
+ // Fee drag
+ var r=(parseFloat(document.getElementById("assumedReturn").value)||0)/100;
+ var fd=document.getElementById("feeDrag");
+ if(tot){
+   var rows=[10,20,30].map(function(y){var withFee=tot*Math.pow(1+r-wER,y);var base=tot*Math.pow(1+r-0.0003,y);return "<tr><td>"+y+" years</td><td>"+fmt(withFee)+"</td><td>"+fmt(base)+"</td><td style='color:#f87171'>-"+fmt(base-withFee)+"</td></tr>"}).join("");
+   fd.innerHTML="<p>Weighted expense ratio <strong>"+(wER*100).toFixed(2)+"%</strong>, about <strong>"+fmt(annual)+"</strong> per year at today's value.</p><div class='tablewrap'><table><thead><tr><th>Horizon</th><th>With your fees</th><th>At 0.03% baseline</th><th>Drag</th></tr></thead><tbody>"+rows+"</tbody></table></div>"+(holdings.filter(function(h){return h.er>0.5}).length?"<p><span class='pill amber'>High fee</span> Holdings above 0.50%: "+holdings.filter(function(h){return h.er>0.5}).map(function(h){return h.ticker+" ("+h.er.toFixed(2)+"%)"}).join(", ")+"</p>":"");
+ } else fd.innerHTML='<p class="note">Add holdings to project fee drag.</p>';
+ renderFindings(tot,hhi,sorted,wER,annual,byA);
+ renderTable(tot);
+ calcRebalance(false);
+ // gain note
+ var withCost=holdings.filter(function(h){return h.cost!=null});
+ if(withCost.length){var g=withCost.reduce(function(a,h){return a+(h.value-h.cost)},0);var c=withCost.reduce(function(a,h){return a+h.cost},0);document.getElementById("gainNote").textContent="Unrealized gain / loss on holdings with cost basis: "+fmt(g)+" on "+fmt(c)+" of cost. Taxes are not modeled."}else document.getElementById("gainNote").textContent="No cost basis provided, so gain and loss cannot be shown. Taxes are not modeled in any case.";
+}
+function renderFindings(tot,hhi,sorted,wER,annual,byA){
+ var box=document.getElementById("findings");if(!tot){box.innerHTML="";return}
+ var f=[];
+ sorted.forEach(function(h){var w=h.value/tot;if(w>0.2)f.push({impact:h.value,html:"<span class='pill red'>Concentration</span> <strong>"+h.ticker+"</strong> is "+pct(w)+" of the portfolio ("+fmt(h.value)+"). A 20 percent move in this one name moves the whole portfolio about "+pct(w*0.2)+"."});else if(w>0.1)f.push({impact:h.value*0.7,html:"<span class='pill amber'>Large position</span> <strong>"+h.ticker+"</strong> is "+pct(w)+" of the portfolio ("+fmt(h.value)+"). Above the 10 percent single name watch level."})});
+ if(annual>0)f.push({impact:annual*20,html:"<span class='pill blue'>Fees</span> Weighted expense ratio is "+(wER*100).toFixed(2)+"%, about <strong>"+fmt(annual)+" per year</strong> at the current value. Over 20 years at the assumed return that compounds into a five figure drag in many portfolios."});
+ holdings.filter(function(h){return h.er>0.5}).forEach(function(h){f.push({impact:h.value*h.er/100*10,html:"<span class='pill amber'>High fee fund</span> <strong>"+h.ticker+"</strong> charges "+h.er.toFixed(2)+"% ("+fmt(h.value*h.er/100)+" per year on this position), above the 0.50% flag level."})});
+ // overlap
+ Object.keys(TOPHOLD).forEach(function(fund){if(holdings.some(function(h){return h.ticker===fund})){TOPHOLD[fund].forEach(function(t){var h=holdings.find(function(x){return x.ticker===t});if(h&&h.value/tot>0.02)f.push({impact:h.value,html:"<span class='pill amber'>Overlap</span> You hold <strong>"+fund+"</strong> and a direct "+pct(h.value/tot)+" position in <strong>"+t+"</strong>, which is already a top holding inside "+fund+" (December 2026 snapshot). Your true exposure to "+t+" is larger than either line alone."})})}});
+ var un=holdings.filter(function(h){return !h.known});if(un.length)f.push({impact:un.reduce(function(a,h){return a+h.value},0),html:"<span class='pill blue'>Unclassified</span> "+un.length+" holding(s) are not in the December 2026 reference snapshot: "+un.map(function(h){return h.ticker}).join(", ")+". Their sector and asset class are set to Unclassified until you edit them in the table."});
+ if(byA["Cash"]&&byA["Cash"]/tot>0.1)f.push({impact:byA["Cash"],html:"<span class='pill amber'>Cash drag</span> Cash is "+pct(byA["Cash"]/tot)+" of the portfolio ("+fmt(byA["Cash"])+"). Above 10 percent, cash weight materially lowers expected return in most return assumptions."});
+ if(holdings.length===1)f.push({impact:tot,html:"<span class='pill red'>Single holding</span> The entire portfolio is one position. Diversification score and Herfindahl reflect that directly."});
+ f.sort(function(a,b){return b.impact-a.impact});
+ box.innerHTML="<h3>Findings, ranked by impact</h3>"+(f.length?f.slice(0,8).map(function(x){return "<div class='finding'>"+x.html+"</div>"}).join(""):'<div class="finding">No major concentration, fee, overlap or classification flags at the current thresholds.</div>');
+}
+function renderTable(tot){
+ var tb=document.getElementById("holdBody");tb.innerHTML="";
+ var arr=holdings.slice();
+ arr.sort(function(a,b){var av=a[sortKey],bv=b[sortKey];if(sortKey==="gain"){av=a.cost==null?-Infinity:a.value-a.cost;bv=b.cost==null?-Infinity:b.value-b.cost}if(typeof av==="string")return sortDir*av.localeCompare(bv);return sortDir*((av||0)-(bv||0))});
+ arr.forEach(function(h){
+   var idx=holdings.indexOf(h);var tr=document.createElement("tr");
+   var gain=h.cost==null?"-":fmt(h.value-h.cost);
+   tr.innerHTML="<td><strong></strong></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td><button type='button' class='secondary remove'>Remove</button></td>";
+   tr.children[0].querySelector("strong").textContent=h.ticker;
+   tr.children[1].textContent=h.name||"Unknown";
+   // editable shares/price
+   tr.children[2].innerHTML="<input class='small' type='number' step='any' min='0' value='"+h.shares+"' aria-label='Shares for "+h.ticker+"'>";
+   tr.children[3].innerHTML="<input class='small' type='number' step='any' min='0' value='"+h.price.toFixed(2)+"' aria-label='Price for "+h.ticker+"'>";
+   tr.children[4].textContent=fmt(h.value);tr.children[5].textContent=pct(tot?h.value/tot:0);
+   var ac=document.createElement("select");ac.setAttribute("aria-label","Asset class for "+h.ticker);ASSETS.concat(["Unclassified"]).forEach(function(a){var o=document.createElement("option");o.value=a;o.textContent=a;if(a===h.asset)o.selected=true;ac.appendChild(o)});ac.addEventListener("change",function(){h.asset=ac.value;render()});tr.children[6].appendChild(ac);
+   var sc=document.createElement("select");sc.setAttribute("aria-label","Sector for "+h.ticker);SECTORS.forEach(function(a){var o=document.createElement("option");o.value=a;o.textContent=a;if(a===h.sector)o.selected=true;sc.appendChild(o)});sc.addEventListener("change",function(){h.sector=sc.value;render()});tr.children[7].appendChild(sc);
+   tr.children[8].innerHTML="<input class='small' type='number' step='0.01' min='0' value='"+h.er+"' aria-label='Expense ratio percent for "+h.ticker+"'>";
+   tr.children[9].textContent=gain;
+   tr.children[2].querySelector("input").addEventListener("change",function(e){h.shares=parseFloat(e.target.value)||0;h.value=h.shares*h.price;render()});
+   tr.children[3].querySelector("input").addEventListener("change",function(e){h.price=parseFloat(e.target.value)||0;h.value=h.shares*h.price;render()});
+   tr.children[8].querySelector("input").addEventListener("change",function(e){h.er=parseFloat(e.target.value)||0;h.known=true;render()});
+   tr.querySelector(".remove").addEventListener("click",function(){holdings.splice(idx,1);render()});
+   tb.appendChild(tr);
+ });
+}
+function calcRebalance(alertEmpty){
+ var tot=total();var out=document.getElementById("rebalOut");if(!tot){out.innerHTML='<p class="note">Add holdings first.</p>';return}
+ var sum=ASSETS.reduce(function(a,k){return a+(targets[k]||0)},0)||100;
+ var byA={};holdings.forEach(function(h){byA[h.asset]=(byA[h.asset]||0)+h.value});
+ var newCash=parseFloat(document.getElementById("newCash").value)||0;
+ var html="";
+ if(newCash>0){
+   // buys only: allocate to most underweight relative to target on new total
+   var newTot=tot+newCash;var alloc={};ASSETS.forEach(function(a){alloc[a]=0});
+   var remaining=newCash;
+   for(var iter=0;iter<20&&remaining>0.01;iter++){var under=ASSETS.map(function(a){var goal=newTot*(targets[a]/sum);var cur=(byA[a]||0)+alloc[a];return [a,goal-cur]}).filter(function(x){return x[1]>0}).sort(function(a,b){return b[1]-a[1]});if(!under.length)break;var give=Math.min(remaining,under[0][1]);alloc[under[0][0]]+=give;remaining-=give;if(under.length===1&&remaining>0){alloc[under[0][0]]+=remaining;remaining=0}}
+   html="<p><strong>Buys only with "+fmt(newCash)+" of new cash</strong> (new total "+fmt(newTot)+"):</p><div class='tablewrap'><table><thead><tr><th>Asset class</th><th>Current</th><th>Buy</th><th>After</th><th>Target</th></tr></thead><tbody>"+ASSETS.map(function(a){var cur=byA[a]||0;return "<tr><td>"+a+"</td><td>"+fmt(cur)+"</td><td>"+fmt(alloc[a])+"</td><td>"+fmt(cur+alloc[a])+" ("+pct((cur+alloc[a])/newTot)+")</td><td>"+(targets[a]/sum*100).toFixed(1)+"%</td></tr>"}).join("")+"</tbody></table></div><p class='note'>Buys only rebalancing gets you closer to target without selling, it may not reach it exactly if one class is heavily overweight.</p>";
+ } else {
+   html="<div class='tablewrap'><table><thead><tr><th>Asset class</th><th>Current</th><th>Weight</th><th>Target</th><th>Drift</th><th>Trade</th></tr></thead><tbody>"+ASSETS.concat(byA["Unclassified"]?["Unclassified"]:[]).map(function(a){var cur=byA[a]||0;var tgt=a==="Unclassified"?0:targets[a]/sum;var goal=tot*tgt;var diff=goal-cur;return "<tr><td>"+a+"</td><td>"+fmt(cur)+"</td><td>"+pct(tot?cur/tot:0)+"</td><td>"+(tgt*100).toFixed(1)+"%</td><td>"+((cur/tot-tgt)*100).toFixed(1)+" pts</td><td style='color:"+(diff>=0?"#4ade80":"#f87171")+"'>"+(Math.abs(diff)<0.5?"Hold":(diff>0?"Buy ":"Sell ")+fmt(Math.abs(diff)))+"</td></tr>"}).join("")+"</tbody></table></div><p class='note'>Trades are by asset class. Pick which specific holdings to buy or sell inside each class in the holdings table above. Unclassified holdings count as a sell to zero in this view until you classify them.</p>";
+ }
+ out.innerHTML=html;
+}
+// CSV parsing
+function splitCSV(text,delim){
+ var rows=[],row=[],cur="",inQ=false;
+ for(var i=0;i<text.length;i++){var ch=text[i];
+  if(inQ){if(ch==='"'){if(text[i+1]==='"'){cur+='"';i++}else inQ=false}else cur+=ch}
+  else if(ch==='"')inQ=true;
+  else if(ch===delim){row.push(cur);cur=""}
+  else if(ch==="\n"){row.push(cur);rows.push(row);row=[];cur=""}
+  else if(ch==="\r"){}
+  else cur+=ch;
+ }
+ if(cur!==""||row.length){row.push(cur);rows.push(row)}
+ return rows.filter(function(r){return r.some(function(c){return String(c).trim()!==""})});
+}
+function detectDelim(text){var first=text.split(/\r?\n/)[0]||"";var cands=[",",";","\t","|"];var best=",",bestN=-1;cands.forEach(function(d){var n=first.split(d).length;if(n>bestN){bestN=n;best=d}});return best}
+function mapHeaders(headers){
+ var norm=headers.map(function(h){return String(h).toLowerCase().replace(/[^a-z0-9]/g,"")});
+ function find(keys){for(var i=0;i<norm.length;i++){for(var j=0;j<keys.length;j++){if(norm[i]===keys[j]||norm[i].indexOf(keys[j])!==-1)return i}}return -1}
+ return {ticker:find(["symbol","ticker","instrument","security"]),shares:find(["shares","quantity","qty","units"]),price:find(["price","lastprice","currentprice","marketprice"]),value:find(["currentvalue","marketvalue","value","totalvalue","amount"]),cost:find(["costbasis","totalcost","cost"]),avgcost:find(["averagecost","avgcost","averageprice","costpershare"]),name:find(["name","description","securityname"])};
+}
+function parseCSV(text){
+ var report=document.getElementById("csvReport");
+ var delim=detectDelim(text);var rows=splitCSV(text,delim);
+ if(rows.length<2){report.innerHTML='<div class="error">Could not read that file. Expected a CSV with a header row and at least one holding row. Check the format in the instructions on this page and try again.</div>';return}
+ var headers=rows[0];var m=mapHeaders(headers);
+ if(m.ticker===-1||(m.shares===-1&&m.value===-1)){report.innerHTML='<div class="error">No ticker column found, or no shares and value columns. Detected headers: '+headers.map(function(h){return String(h).replace(/</g,"")}).join(", ")+'. Expected something like Symbol, Shares, Price, Current Value, Cost Basis.</div>';return}
+ var added=[],skipped=[];
+ for(var i=1;i<rows.length;i++){var r=rows[i];var tick=(r[m.ticker]||"").trim().toUpperCase();
+   if(!tick){skipped.push("Row "+(i+1)+": missing ticker");continue}
+   if(/^(total|cash|account|balance)/i.test(tick)&&m.shares===-1){skipped.push("Row "+(i+1)+": "+tick+" looks like a summary row");continue}
+   var shares=m.shares>=0?cleanNum(r[m.shares]):NaN;
+   var price=m.price>=0?cleanNum(r[m.price]):NaN;
+   var value=m.value>=0?cleanNum(r[m.value]):NaN;
+   var cost=m.cost>=0?cleanNum(r[m.cost]):NaN;
+   if(isNaN(cost)&&m.avgcost>=0&&!isNaN(shares))cost=cleanNum(r[m.avgcost])*shares;
+   if(isNaN(value)&& (isNaN(shares)||isNaN(price))){skipped.push("Row "+(i+1)+": "+tick+" has no usable value, shares or price");continue}
+   if(!isNaN(value)&&value<0){skipped.push("Row "+(i+1)+": "+tick+" has a negative value, skipped");continue}
+   var h=makeHolding(tick,isNaN(shares)?0:shares,isNaN(price)?0:price,isNaN(value)?null:value,isNaN(cost)?null:cost);
+   if(m.name>=0&&r[m.name]&&!h.name)h.name=String(r[m.name]).trim();
+   added.push(h);
+ }
+ if(!added.length){report.innerHTML='<div class="error">No holdings could be parsed. Skipped: '+skipped.join("; ")+'</div>';return}
+ holdings=added;
+ var cols=[];if(m.ticker>=0)cols.push("ticker = "+headers[m.ticker]);if(m.shares>=0)cols.push("shares = "+headers[m.shares]);if(m.price>=0)cols.push("price = "+headers[m.price]);if(m.value>=0)cols.push("value = "+headers[m.value]);if(m.cost>=0)cols.push("cost basis = "+headers[m.cost]);
+ report.innerHTML='<div class="success">Loaded '+added.length+' holdings totaling '+fmt(total())+'. Detected columns: '+cols.join(", ")+'. Delimiter: '+(delim==="\t"?"tab":delim)+(skipped.length?'<br>Skipped '+skipped.length+' row(s): '+skipped.join("; "):"")+'</div>';
+ render();
+}
+// Events
+document.getElementById("csvFile").addEventListener("change",function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){parseCSV(String(rd.result))};rd.readAsText(f)});
+var dz=document.getElementById("dropZone");
+dz.addEventListener("dragover",function(e){e.preventDefault();dz.classList.add("drag")});
+dz.addEventListener("dragleave",function(){dz.classList.remove("drag")});
+dz.addEventListener("drop",function(e){e.preventDefault();dz.classList.remove("drag");var f=e.dataTransfer.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){parseCSV(String(rd.result))};rd.readAsText(f)});
+document.getElementById("manualForm").addEventListener("submit",function(e){e.preventDefault();var t=document.getElementById("mTicker").value.trim();var s=parseFloat(document.getElementById("mShares").value);var p=parseFloat(document.getElementById("mPrice").value);var c=parseFloat(document.getElementById("mCost").value);var er=parseFloat(document.getElementById("mER").value);var msg=document.getElementById("manualMsg");if(!t||isNaN(s)||isNaN(p)){msg.textContent="Enter a ticker, shares and price to add a holding.";return}var nh=makeHolding(t,s,p,null,isNaN(c)?null:c);if(!isNaN(er)){nh.er=er;nh.known=true}holdings.push(nh);msg.textContent="Added "+t.toUpperCase()+".";e.target.reset();render()});
+document.getElementById("clearAll").addEventListener("click",function(){holdings=[];document.getElementById("csvReport").innerHTML="";render()});
+document.getElementById("loadSample").addEventListener("click",function(){
+ holdings=[
+  makeHolding("VOO",42,610,null,19800),
+  makeHolding("SCHD",120,29.5,null,3100),
+  makeHolding("VXUS",55,68,null,3600),
+  makeHolding("BND",80,73,null,5900),
+  makeHolding("NVDA",95,182,null,7200),
+  makeHolding("AAPL",28,268,null,5900),
+  makeHolding("MSFT",12,505,null,4800),
+  makeHolding("AGTHX",210,68,null,12100),
+  makeHolding("SGOV",40,100.2,null,4000)
+ ];
+ document.getElementById("csvReport").innerHTML='<div class="success">Sample portfolio loaded: 9 holdings. NVDA is intentionally oversized and AGTHX is the high fee fund, watch where they show up in the findings.</div>';
+ render();
+});
+document.getElementById("assumedReturn").addEventListener("input",render);
+document.getElementById("calcRebal").addEventListener("click",function(){calcRebalance(true)});
+document.querySelectorAll(".preset").forEach(function(b){b.addEventListener("click",function(){var p=b.getAttribute("data-preset");if(p==="6040")targets={"US Stocks":48,"International":12,"Bonds":40,"Cash":0,"Other":0};if(p==="three")targets={"US Stocks":54,"International":36,"Bonds":10,"Cash":0,"Other":0};if(p==="agg")targets={"US Stocks":63,"International":27,"Bonds":10,"Cash":0,"Other":0};renderTargets();calcRebalance(true)})});
+document.querySelectorAll("[data-sort]").forEach(function(b){b.addEventListener("click",function(){var k=b.getAttribute("data-sort");if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=-1}renderTable(total())})});
+renderTargets();render();
+</script>
+</body>
+</html>
